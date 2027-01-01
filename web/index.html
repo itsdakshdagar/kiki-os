@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KIKI OS</title>
+<meta name="description" content="An AI assistant that remembers you, works on your computer and phone while you watch, and gives a team one shared brain.">
+<meta name="theme-color" content="#050506">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icons/icon-192.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch.png">
+<link rel="preload" href="/fonts/kiki-heavy.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/css/base.css">
+<link rel="stylesheet" href="/css/site.css">
+<script type="module" src="/js/site.js"></script>
+</head>
+<body data-ground="ink">
+<header class="bar"><a class="mark" href="#top"><b data-name>KIKI OS</b></a><div class="acts"><a class="btn low" href="#get">Download</a><button class="btn low main" id="menukey" type="button" aria-haspopup="dialog">Menu</button></div></header>
+<dialog id="menu" aria-label="Menu"><canvas aria-hidden="true"></canvas><button class="btn low" id="menuclose" type="button">Close</button><nav aria-label="Main"><a href="#film">See it work</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#get">Download</a></nav></dialog>
+<main id="top">
+  <section class="hero" data-ground="ink">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div class="intro"><h1><b>One place</b> for your AI, <b>your brain</b> and your team.</h1>
+    <p>Kiki remembers your world, works on your screen while you watch, and stops the moment you say so.</p>
+    <div class="acts"><a class="btn main" id="primary" href="#get">Download</a><a class="btn" href="#film">See it work</a></div></div>
+  </section>
+  <section class="says" data-ground="steel" aria-label="What it does">
+    <p data-slide="-1"><b>Remembers</b> your world</p><p data-slide="1"><b>Works</b> on your screen</p><p data-slide="-1"><b>Stops</b> when you say so</p>
+  </section>
+  <section id="film" data-ground="ink">
+    <div class="head"><h2><b>See it</b> work</h2><button class="btn low" id="hold" type="button">Pause</button></div>
+    <div class="reel"><div class="stage" aria-hidden="true"></div>
+    <div class="steps" role="group" aria-label="Scenes"><button type="button"><strong>Say its name</strong><span>From any app, with your voice or a key you choose. It answers from the notch and leaves your work where it is.</span></button><button type="button"><strong>Hand it the job</strong><span>The window folds away. Its own cursor does the work, and anything that matters waits for your yes.</span></button><button type="button"><strong>Ask your brain</strong><span>It follows the links from the centre outwards and tells you which notes the answer came from.</span></button></div></div>
+  </section>
+  <section id="features" data-ground="ink">
+    <canvas aria-hidden="true"></canvas>
+    <div class="feat"><h2><b>Everything</b> it does</h2><div class="list"></div></div>
+  </section>
+  <section id="how" data-ground="steel">
+    <h2><b>How</b> it works</h2>
+    <ol class="trio"><li><strong>Download it</strong><span>One small app for your computer or phone. On an iPhone it goes on your Home Screen.</span></li><li><strong>Sign in with Google</strong><span>Your brain is a folder in your own Google Drive, so it is the same on every device.</span></li><li><strong>Say or type what you need</strong><span>Kiki reads the request and picks who should do it. You can always choose someone yourself.</span></li></ol>
+    <div class="who"><h3>Nine ways to think, and what each is for</h3><p>Kiki reads your request and picks one. Hard work goes to a big AI model, quick questions to a quick, cheap one. The choice is made on your device, before any AI is called.</p>
+    <div class="table" role="table" aria-label="Who does what"></div></div>
+  </section>
+  <section id="get" data-ground="red">
+    <div class="head"><h2><b>Get it</b> on everything you use</h2>
+    <p id="getnote">Sign in with the same Google account everywhere and your brain comes with you.</p></div>
+    <div id="downloads"></div>
+    <div id="iphone"><h3>Add it to an iPhone or iPad</h3><ol><li>Open this site in Safari.</li><li>Press Share, then Add to Home Screen.</li><li>Open it from your Home Screen and sign in.</li></ol><button class="btn" id="share" type="button">Share this link</button></div>
+  </section>
+</main>
+<footer><span data-name>KIKI OS</span> <span data-version></span>. You bring your own AI key. Gemini has a free tier. Weather, currency, meanings and general knowledge work without one. <a href="/privacy/">Privacy</a> <a href="/terms/">Terms</a></footer>
+</body>
+</html>

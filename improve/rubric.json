@@ -1,0 +1,8 @@
+{
+  "about": "How a new version is judged. You can make the last four stricter here. They can never be looser than the values built into web/js/improve.js. The weights are shown for reference.",
+  "weights": { "quality": 0.6, "autonomy": 0.2, "speed": 0.1, "cost": 0.1 },
+  "winBy": 0.25,
+  "taskDrop": 1.5,
+  "maxCostRatio": 1,
+  "maxTimeRatio": 1.15
+}

@@ -1,0 +1,151 @@
+name: Build apps
+# Builds the Windows, Mac and Android apps and publishes them where the website's download buttons look.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths: ['desktop/**', 'android/**', 'web/js/cursor.js', 'web/js/notch.js', 'web/fonts/**', 'scripts/apps.mjs', '.github/workflows/build-apps.yml']
+permissions:
+  contents: read
+# Your website's address: repository Settings, Secrets and variables, Actions, Variables, SITE_URL.
+env: { SITE_URL: '${{ vars.SITE_URL }}' }
+concurrency: { group: build-apps, cancel-in-progress: true }
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node --test tests/*.test.mjs desktop/*.test.js
+      - run: node scripts/build.mjs
+      - run: node scripts/apps.mjs
+  windows:
+    needs: checks
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/apps.mjs
+      - run: powershell -ExecutionPolicy Bypass -File desktop/win/build.ps1
+      - name: Open the Windows app once and check that it installs itself and stays open
+        shell: powershell
+        run: |
+          Start-Process desktop\release\KIKI-OS.exe; Start-Sleep 25
+          if (-not (Get-Process 'KIKI OS' -ErrorAction SilentlyContinue)) { throw 'The app did not stay open.' }
+      - uses: actions/upload-artifact@v7
+        with: { name: final-windows, path: desktop/release/KIKI-OS.exe, if-no-files-found: error }
+  mac:
+    needs: checks
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/apps.mjs
+      - run: bash desktop/mac/build.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: mac, path: desktop/release/KIKI-OS.dmg, if-no-files-found: error }
+  android:
+    needs: checks
+    runs-on: ubuntu-latest
+    env: { HAS_KEY: "${{ secrets.ANDROID_KEYSTORE != '' }}" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v6
+        with: { gradle-version: 8.11.1 }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: node scripts/apps.mjs
+      - name: Use the signing key if there is one
+        if: env.HAS_KEY == 'true'
+        env: { KEYSTORE: '${{ secrets.ANDROID_KEYSTORE }}' }
+        run: |
+          printf '%s' "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/kiki.keystore"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/kiki.keystore" >> "$GITHUB_ENV"
+      - run: gradle --no-daemon assemblePhoneRelease assembleSimulatedRelease
+        working-directory: android
+        env: { ANDROID_KEYSTORE_PASSWORD: '${{ secrets.ANDROID_KEYSTORE_PASSWORD }}' }
+      - run: |
+          cp android/app/build/outputs/apk/phone/release/app-phone-release.apk KIKI-OS.apk
+          cp android/app/build/outputs/apk/simulated/release/app-simulated-release.apk KIKI-OS-simulated.apk; ls -la *.apk
+      - uses: actions/upload-artifact@v7
+        with: { name: android, path: 'KIKI-OS*.apk', if-no-files-found: error }
+  # The next four try the result on the real systems. Their photos are under each run's Artifacts.
+  try-browsers:
+    needs: checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - run: npm install --no-save --no-audit --no-fund playwright && npx playwright install --with-deps webkit chromium firefox
+      - run: node tests/devices.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: photos-browsers, path: test-photos }
+  try-iphone:
+    needs: checks
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - name: Open the website and the app in Safari on a simulated iPhone
+        run: |
+          mkdir photos; (node scripts/dev.mjs &) ; sleep 3
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;console.log(Object.entries(d).filter(([k])=>k.includes("iOS")).flatMap(([,v])=>v).filter((x)=>x.name.startsWith("iPhone")).at(-1).udid)')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          for page in "" "app/"; do xcrun simctl openurl "$ID" "http://localhost:8788/$page"; sleep 25; xcrun simctl io "$ID" screenshot "photos/iphone-${page%/}.png"; done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: photos-iphone, path: photos }
+  try-mac:
+    needs: mac
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: mac }
+      - name: Open the Mac app and check that it stays open
+        run: |
+          hdiutil attach KIKI-OS.dmg -nobrowse -mountpoint /tmp/kiki; cp -R /tmp/kiki/*.app /tmp/ ; xattr -cr /tmp/*.app
+          open "/tmp/KIKI OS.app"; sleep 20; screencapture -x mac.png; pgrep -fl "KIKI OS"
+      - uses: actions/upload-artifact@v7
+        with: { name: final-mac, path: KIKI-OS.dmg }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: photos-mac, path: mac.png }
+  try-android:
+    needs: android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { name: android }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          script: bash tests/android.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: final-android, path: KIKI-OS.apk }
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: photos-android, path: photos }
+  publish:
+    # Only files that opened without a problem are published, and one failed platform does not hold back the others.
+    needs: [checks, windows, try-mac, try-android]
+    if: ${{ !cancelled() && needs.checks.result == 'success' && (needs.windows.result == 'success' || needs.try-mac.result == 'success' || needs.try-android.result == 'success') }}
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: files, pattern: 'final-*', merge-multiple: true }
+      - run: gh release create "build-$GITHUB_RUN_NUMBER" files/* --repo "$GITHUB_REPOSITORY" --title "Apps, build $GITHUB_RUN_NUMBER" --notes "Windows, Mac and Android apps. A missing file means that platform did not pass its checks this time." --latest
+        env: { GH_TOKEN: '${{ github.token }}' }

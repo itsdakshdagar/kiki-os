@@ -1,0 +1,3 @@
+const $ = (i) => document.getElementById(i); let armed = false;
+window.local.onText((m) => { $('h').textContent = m.title; $('b').textContent = m.body; $('d').textContent = m.detail; $('y').textContent = m.yes; requestAnimationFrame(() => { window.local.send('size', document.querySelector('main').offsetHeight); $('n').focus(); setTimeout(() => { armed = true; }, 400); }); });
+$('n').addEventListener('click', () => window.local.send('answer', false)); $('y').addEventListener('click', () => { if (armed) window.local.send('answer', true); }); addEventListener('keydown', (e) => { if (e.key === 'Escape') window.local.send('answer', false); }); window.local.send('ready');

@@ -1,0 +1,2 @@
+// The line between the app's own small windows (notch, cursor, question, offline) and the native part.
+(() => { const W = window.chrome?.webview; const M = window.webkit?.messageHandlers?.kiki; const subs = []; window.local = { send: (m, v = null) => (W || M).postMessage(JSON.stringify({ m, v })), onText: (fn) => subs.push(fn) }; const take = (m) => subs.forEach((f) => f(m)); if (W) W.addEventListener('message', (e) => take(e.data)); else window.__kiki = take; })();

@@ -1,0 +1,24 @@
+Build a small tool as ONE complete HTML file, with all CSS and JavaScript inside it. It will run inside KIKI OS, the place our team works.
+
+What the file can and cannot do
+- It runs in a sealed frame. There is no internet access: no CDN links, no web fonts, no outside images, no fetch, no external APIs.
+- localStorage, cookies and IndexedDB do not work. Save everything through window.kiki, described below.
+- Do not use <link>, <iframe>, document.write, XSLT or video-call connections. They are switched off.
+- Links to other websites do not open. Do not add sign-in: Kiki already knows who the person is.
+
+window.kiki is ready before your script runs. Every call returns a promise.
+- kiki.me() gives { id, name, handle, title, dept, level }. level is management, head, executive or associate.
+- kiki.people() gives a list of { id, name, handle, title, dept, level }. dept is a department id or null.
+- kiki.departments() gives a list of { id, name }.
+- kiki.list("tasks") gives saved entries, oldest first: { id, value, by, name, to, at, mine }. "tasks" is any collection name you choose, using letters, digits, - or _. value is what was saved, name is who saved it, at is milliseconds.
+- kiki.add("tasks", value, { to, shared }) saves an entry. value is any JSON up to 8000 characters. Leave out "to" and everyone who can open the tool sees it. Use to: "person:" + id or to: "department:" + id to show it only to them and the sender. shared: true lets everyone who can see it change it; otherwise only the person who added it and management can.
+- kiki.update(entryId, value) replaces an entry. kiki.remove(entryId) deletes it.
+- kiki.watch("tasks", list => draw(list)) calls you now and again whenever something changes. Use it instead of a timer.
+
+How it should look and behave
+- Works on a phone 360 pixels wide and on a large screen. Buttons at least 44 pixels tall.
+- Dark: background #0c0d0f, panels #1a1c1f, lines rgba(238,235,228,.24), text #eeebe4, quieter text #bdbab4, accent #ffa62b, danger #ff7a66. Font: Bahnschrift, "DIN Alternate", "Roboto Condensed", sans-serif. Square corners or very small ones.
+- Plain words on every button. Say what to do when a list is empty. Show a clear message when a call fails.
+- Always put saved text on the page with textContent, never innerHTML, because other people wrote it.
+
+Reply with only the finished HTML file, starting with <!doctype html>.

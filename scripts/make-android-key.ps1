@@ -1,0 +1,7 @@
+# Makes the key that signs your Android app, so updates install over the old version. Run once. Keep the file and password safe.
+$tool = Get-Command keytool -ErrorAction SilentlyContinue; $path = if ($tool) { $tool.Source } else { Get-ChildItem 'C:\Program Files\Java', 'C:\Program Files (x86)\Java', 'C:\Program Files\Android' -Recurse -Filter keytool.exe -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
+if (-not $path) { Write-Host 'Java is not installed. Install it from https://adoptium.net and run this again.'; exit 1 }
+$file = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'kiki-android.keystore'; if (Test-Path $file) { Write-Host "$file already exists. Nothing was changed."; exit 1 }
+$b = New-Object byte[] 24; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); $pass = [Convert]::ToBase64String($b) -replace '[+/=]', 'x'
+& $path -genkeypair -keystore $file -alias kiki -keyalg RSA -keysize 3072 -validity 10000 -storepass $pass -keypass $pass -dname 'CN=KIKI OS' 2>$null; if (-not (Test-Path $file)) { Write-Host 'The key could not be made.'; exit 1 }
+Set-Clipboard ([Convert]::ToBase64String([IO.File]::ReadAllBytes($file))); Write-Host "Saved to $file"; Write-Host 'The key is on your clipboard. Paste it as the GitHub secret ANDROID_KEYSTORE, then press Enter here.'; [void](Read-Host); Set-Clipboard $pass; Write-Host 'The password is now on your clipboard. Paste it as ANDROID_KEYSTORE_PASSWORD, and save it in your password manager.'

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">KIKI OS</string>
+    <string name="control_about">Lets your assistant read the app in front, tap and type when you ask it to. You see its cursor the whole time, it asks before sending, paying or deleting, and you can stop it from the notch at the top.</string>
+    <color name="ground">#050506</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ground</item>
+        <item name="android:colorAccent">#E8192C</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+    <style name="Ask" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">#E8192C</item>
+        <item name="android:colorBackgroundFloating">#17191C</item>
+    </style>
+</resources>

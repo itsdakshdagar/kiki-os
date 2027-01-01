@@ -1,0 +1,39 @@
+plugins { id 'com.android.application' }
+// The website's address. scripts/apps.mjs writes it from the SITE_URL setting before a build.
+def siteFile = rootProject.file('site.properties')
+if (!siteFile.exists()) throw new GradleException('Set SITE_URL, then run: node scripts/apps.mjs')
+def props = new Properties()
+siteFile.withInputStream { props.load(it) }
+def site = props.getProperty('site')
+def keyFile = System.getenv('ANDROID_KEYSTORE_FILE')
+android {
+    namespace 'dev.kikios.app'
+    compileSdk 35
+    defaultConfig {
+        applicationId 'dev.kikios.app'
+        minSdk 26
+        targetSdk 35
+        versionCode((System.getenv('GITHUB_RUN_NUMBER') ?: '1') as Integer)
+        versionName '1.0.0'
+        buildConfigField 'String', 'SITE', "\"${site}\""
+    }
+    buildFeatures { buildConfig true }
+    signingConfigs {
+        if (keyFile) { release { storeFile file(keyFile); storePassword System.getenv('ANDROID_KEYSTORE_PASSWORD'); keyAlias 'kiki'; keyPassword System.getenv('ANDROID_KEYSTORE_PASSWORD') } }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig keyFile ? signingConfigs.release : signingConfigs.debug } }
+    // The phone file carries only what phones use. The other one is for the simulated phone in the tests and is never published.
+    flavorDimensions = ['made']
+    productFlavors {
+        phone { dimension 'made'; ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' } }
+        simulated { dimension 'made'; ndk { abiFilters 'x86_64' } }
+    }
+    packaging { jniLibs { useLegacyPackaging = true } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false }
+}
+// Listens for the wake word on the phone itself. Vosk, Apache 2.0. Its small English model is fetched by the phone when the wake word is first switched on.
+dependencies {
+    implementation 'net.java.dev.jna:jna:5.18.1@aar'
+    implementation 'com.alphacephei:vosk-android:0.3.75@aar'
+}
