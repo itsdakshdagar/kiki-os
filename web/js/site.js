@@ -48,7 +48,7 @@ const FEATURES = [
   ['Skills you teach it', 'Write down how you like something done, such as client updates. Kiki follows it whenever a request fits, and it can never skip your yes.', { form: 'seed' }],
   ['Knows today', 'Weather, exchange rates, meanings, holidays, books, research papers and coin prices come from free public sources, with the source named. These work before you add any AI key.', { form: 'world' }],
   ['A cursor you can see', 'Its cursor shows what it is touching. Yours can match it. Pick a material and move your pointer.', { form: 'edith' }, mats],
-  ['One brain for a company', 'Sign in with a work address and management sets up departments and people. Each department keeps its own part. Need something from another one? Ask, and its head says yes or no.', { brain: [TEAMS, 14] }],
+  ['One brain for a company', 'A personal Gmail is all you need for yourself. With a work address, management sets up departments and people. Each department keeps its own part. Need something from another one? Ask, and its head says yes or no.', { brain: [TEAMS, 14] }],
   ['Tools you make yourself', 'Describe what you need and it builds it, or bring a page you made in your own Claude. Team chat and a task board are ready to add.', { form: 'dummy' }],
 ];
 const box = $('#features'); const list = $('.list'); let chosen = -1;

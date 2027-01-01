@@ -50,10 +50,11 @@ Mail is optional and asked for separately. Google shows a warning page before ma
 | `GOOGLE_CLIENT_ID` | From part 2 |
 | `GOOGLE_CLIENT_SECRET` | From part 2 |
 | `ALLOWED_DOMAINS` | Your company domain, such as `example.com`. People on this list can start a company |
-| `ALLOWED_EMAILS` | Any other addresses, separated by commas. Add your own personal Gmail here if you will use it: an address that is on neither list cannot sign in |
+| `ALLOWED_EMAILS` | Any other work addresses, separated by commas. Personal addresses such as Gmail do not need to be here: they can always sign in, for themselves only |
+| `PERSONAL_SIGNUP` | Leave it out. `false` stops personal addresses that are not on a list |
 | `GITHUB_REPO` | `YOUR-NAME/kiki-os` |
 | `CONTACT_EMAIL` | A public address for privacy questions. It is shown on the website |
-| `OPEN_SIGNUP` | Leave it out for now. `true` lets anyone with a Google account in |
+| `OPEN_SIGNUP` | Leave it out for now. `true` also lets other companies sign in and set themselves up |
 
 Random text, copied to your clipboard:
 
@@ -80,7 +81,7 @@ Never change `SESSION_SECRET` later unless you must. Changing it signs everyone 
 | Head | Approve notes and requests, and make tools, for their own department |
 | Executive, Associate | Read their department's notes, suggest notes, ask to see others, use tools |
 
-Gmail, Outlook and other personal addresses get a personal space, with no company question.
+Gmail, Outlook and other personal addresses get Kiki for themselves: every assistant, the brain, history, Play around and their own tools. There is no Company tab, no departments and no Work. If a company adds a personal address, its company parts appear after that person presses Join.
 
 ## Part 5. Build the Windows, Mac and Android apps
 
@@ -178,9 +179,9 @@ The earlier test app sent AI requests through a relay that anyone on the interne
 1. In Cloudflare open Workers & Pages, then `ultron-relay`, and delete it.
 2. Delete the AI key it used, and make a new one if you still need it.
 
-## Part 10. Open it to everyone
+## Part 10. Open it to other companies
 
-Do this only after you have used it yourself on Windows and on your phone.
+People with a personal address can already use it. Do this only after you have used it yourself on Windows and on your phone.
 
 1. Read `/privacy/` and `/terms/` on your site. They describe how the app works, but they are not legal advice. Have someone qualified check them.
 2. In Google, open **Verification Center** and send the app name and logo for checking.

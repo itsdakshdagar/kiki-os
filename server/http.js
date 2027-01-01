@@ -21,10 +21,13 @@ export function readCookie(request, name) {
 const list = (v) => (v || '').toLowerCase().split(',').map((s) => s.trim()).filter(Boolean);
 /** On the site owner's own list, not merely invited by a company. */
 export const isListed = (env, email) => { const e = (email || '').toLowerCase(); return Boolean(e) && (list(env.ALLOWED_EMAILS).includes(e) || list(env.ALLOWED_DOMAINS).includes(e.split('@')[1])); };
-/** Default deny: with neither list set and sign-up closed, only people a company has added can sign in. */
+// Addresses that belong to a person, not to a company.
+const PUBLIC_MAIL = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|proton|protonmail|pm|aol|zoho|zohomail|rediffmail|yandex|gmx|mail|tutanota|tuta|fastmail|hey|duck|web|t-online|freenet|qq|163|126|sina|sohu|naver|daum|hanmail|comcast|verizon|att|sbcglobal|bellsouth|cox|charter|btinternet|sky|orange|wanadoo|free|laposte|sfr|libero|virgilio|seznam|wp|onet|interia|o2|abv|ukr|rambler|bk|inbox|list|uol|bol|terra|sify|indiatimes|in|mailinator|yopmail|guerrillamail|simplelogin|posteo|mailbox|hushmail|runbox)\.((com|co|net|org|ne|or)\.[a-z]{2}|[a-z]{2,})$/;
+export const isPersonal = (email) => PUBLIC_MAIL.test((email || '').toLowerCase().split('@')[1] || '');
+/** Personal accounts may always use it for themselves, unless the owner sets PERSONAL_SIGNUP to false. They can never start a company. A work address needs to be on a list, or added by its company. */
 export async function isAllowed(env, email) {
   const e = (email || '').toLowerCase(); if (!e) return false;
-  return env.OPEN_SIGNUP === 'true' || isListed(env, e) || isInvited(env, e);
+  return env.OPEN_SIGNUP === 'true' || (isPersonal(e) && env.PERSONAL_SIGNUP !== 'false') || isListed(env, e) || isInvited(env, e);
 }
 export async function getUser(request, env) {
   const s = await open(env.SESSION_SECRET, 'session', readCookie(request, COOKIE));

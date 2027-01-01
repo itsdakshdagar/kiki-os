@@ -1,10 +1,9 @@
 // Companies, departments, the shared brain and tools. Every rule about who may do what lives here, on the server.
-import { check, HttpError, isListed } from './http.js';
+import { check, HttpError, isListed, isPersonal } from './http.js';
 import { randomToken } from './crypto.js';
 
-const PUBLIC_MAIL = /^(gmail|googlemail|outlook|hotmail|live|msn|yahoo|ymail|icloud|me|mac|proton|protonmail|pm|aol|zoho|zohomail|rediffmail|yandex|gmx|mail|tutanota|tuta|fastmail|hey|duck|web|t-online|freenet|qq|163|126|sina|sohu|naver|daum|hanmail|comcast|verizon|att|sbcglobal|bellsouth|cox|charter|btinternet|sky|orange|wanadoo|free|laposte|sfr|libero|virgilio|seznam|wp|onet|interia|o2|abv|ukr|rambler|bk|inbox|list|uol|bol|terra|sify|indiatimes|in|mailinator|yopmail|guerrillamail|simplelogin|posteo|mailbox|hushmail|runbox)\.[a-z.]+$/;
 export const domainOf = (email) => email.toLowerCase().split('@')[1];
-export const isWork = (email) => !PUBLIC_MAIL.test(domainOf(email));
+export const isWork = (email) => !isPersonal(email);
 export const LEVELS = ['management', 'head', 'executive', 'associate'];
 const id = () => randomToken(12); const now = () => Date.now(); const DAY = 86400_000;
 const no = (why, status = 403) => { throw new HttpError(status, why); };
@@ -125,7 +124,7 @@ const OPS = {
     const old = a.id && await db.one('SELECT * FROM tools WHERE id = ?1 AND space = ?2', a.id, me.space); if (a.id && !old) no('That tool is gone.', 404); const reach = (d) => boss(me) || (me.level === 'head' && d.length === 1 && d[0] === me.dept);
     if (!reach(a.depts) || (old && !reach(JSON.parse(old.depts)))) no(me.level === 'head' ? 'You can add tools for your own department only.' : 'Only management and department heads can add tools.');
     const have = new Set((await db.all('SELECT id FROM departments WHERE space = ?1', me.space)).map((d) => d.id)); if (a.depts.some((d) => !have.has(d))) no('That department does not exist.', 400);
-    const html = a.html ?? old?.html ?? ''; const link = a.link ? ownLink(a.link) : a.link === '' ? '' : old?.link ?? ''; if (Boolean(html) === Boolean(link)) no('Add either a tool file or a link to a tool you made.', 400); if (!old && (await db.one('SELECT COUNT(*) AS n FROM tools WHERE space = ?1', me.space)).n >= 100) no('This workspace already has 100 tools.', 409);
+    const html = a.html ?? old?.html ?? ''; const link = a.link ? ownLink(a.link) : a.link === '' ? '' : old?.link ?? ''; if (Boolean(html) === Boolean(link)) no('Add either a tool file or a link to a tool you made.', 400); if (!old && (await db.one('SELECT COUNT(*) AS n FROM tools WHERE space = ?1', me.space)).n >= (me.kind === 'company' ? 100 : 20)) no(me.kind === 'company' ? 'This workspace already has 100 tools.' : 'You already have 20 tools. Delete one first.', 409);
     const swapped = old && (html !== old.html || link !== old.link); const rev = !old || swapped ? id() : old.rev; // a changed tool is announced to each person before it runs again
     const key = old?.id || id(); await db.run('INSERT INTO tools (id, space, name, purpose, html, link, depts, by, updated, rev, editor) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) ON CONFLICT(id) DO UPDATE SET name = ?3, purpose = ?4, html = ?5, link = ?6, depts = ?7, updated = ?9, rev = ?10, editor = ?11', key, me.space, a.name.trim(), a.purpose.trim(), html, link, JSON.stringify([...new Set(a.depts)]), old?.by || me.id, now(), rev, swapped ? me.id : old?.editor || null); if (swapped) await saw(db, key, me, rev); return { id: key };
   },
@@ -136,7 +135,7 @@ const OPS = {
   async 'data.names'(a, { db, user }) { const { me } = await toolFor(db, user, a.tool); return { names: (await db.all('SELECT DISTINCT coll FROM items WHERE tool = ?1 AND (aud IS NULL OR by = ?2 OR aud = ?3 OR aud = ?4) LIMIT 50', a.tool, me.id, `person:${me.id}`, `department:${me.dept || '-'}`)).map((r) => r.coll) }; },
   async 'data.add'(a, { db, user }) {
     const { me } = await toolFor(db, user, a.tool); if (a.to) { const [kind, who] = a.to.split(':'); if (!await db.one(`SELECT 1 AS y FROM ${kind === 'person' ? 'members' : 'departments'} WHERE id = ?1 AND space = ?2`, who, me.space)) no('There is nobody like that here.', 400); }
-    if ((await db.one('SELECT COUNT(*) AS n FROM items WHERE tool = ?1', a.tool)).n >= 20000) no('This tool is full. Delete some old entries first.', 409);
+    if ((await db.one('SELECT COUNT(*) AS n FROM items WHERE tool = ?1', a.tool)).n >= (me.kind === 'company' ? 20000 : 2000)) no('This tool is full. Delete some old entries first.', 409);
     const key = id(); await db.run('INSERT INTO items (id, tool, coll, body, aud, open, by, at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)', key, a.tool, a.coll, JSON.stringify(a.value ?? null), a.to || null, a.shared ? 1 : 0, me.id, now()); return { id: key };
   },
   async 'data.update'(a, { db, user }) { const { me } = await toolFor(db, user, a.tool); const i = await item(db, a, me); await db.run('UPDATE items SET body = ?1, at = ?2 WHERE id = ?3', JSON.stringify(a.value ?? null), now(), i.id); },
