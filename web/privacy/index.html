@@ -18,7 +18,7 @@
 <h2>What is kept, and where</h2>
 <ul>
 <li><strong>Your brain.</strong> Notes and settings are files in a folder in your own Google Drive. Kiki can only open files it made there. A copy stays on your device so the app is quick.</li>
-<li><strong>Your conversations.</strong> They stay on your device. They are not saved on our server.</li>
+<li><strong>Your conversations.</strong> They are saved in the same Drive folder, so they are the same on all your devices. They are not saved on our server, and you can delete them under History. A private chat is not saved anywhere.</li>
 <li><strong>Your sign-in.</strong> Your name, email address and Google permission are encrypted in a cookie on your device, for up to 30 days.</li>
 <li><strong>Your AI key.</strong> It is encrypted before it is saved in your Drive folder. Our server opens it only while it carries out your request.</li>
 <li><strong>Company spaces.</strong> If you join one, its members, shared notes, requests and tools are kept in our database at Cloudflare. The people who run your company in Kiki can manage them.</li>
@@ -27,7 +27,9 @@
 <h2>What is sent to others</h2>
 <ul>
 <li><strong>The AI service you choose.</strong> Your request, and any notes, mail or screen picture needed to answer it, pass through our server to Google, Anthropic or NVIDIA with your own key. We do not store them. The rules of that service apply. On its free tier, Google may use what you send to improve its products.</li>
-<li><strong>Speech.</strong> A recording of what you say may go to Cloudflare or Google to be turned into text. We do not keep it. The wake word is heard on your device.</li>
+<li><strong>Speech.</strong> A recording of what you say may go to Cloudflare or Google to be turned into text. We do not keep it. The names of your projects and assistants may go with it, so they are spelled right. The wake word is heard on your device.</li>
+<li><strong>Play around.</strong> While Play is on, your device listens for short orders itself. That sound is not recorded or sent. If you type or say an order it does not know, the words go to your AI service once to work out what you mean. Your Play chat is saved in your Drive folder.</li>
+<li><strong>Finding the right conversation.</strong> When you start a new request, your device compares it with your earlier conversations. If several could fit, your message goes to your AI service with the title and your last message from each one, to choose between them. You can switch this off in Settings.</li>
 <li><strong>The window you had open.</strong> On a computer, once you allow it, calling Kiki from another app reads the words in the window in front of you. They are used for that one request, go to your AI service only if the request needs them, and are not kept. Password managers and the banking windows Kiki recognises are skipped. On Android this needs phone control, which you switch on yourself.</li>
 <li><strong>Jobs you show it.</strong> While Kiki watches you do a job, it notes what you click and the text you leave in boxes. It records no picture, no sound and no passwords. You read and change the steps first, and they are saved to your Drive folder only when you press Save job.</li>
 <li><strong>Claps.</strong> If you switch on Two claps, your device listens for them itself. Nothing is recorded or sent.</li>
@@ -40,7 +42,7 @@
 <p>KIKI OS's use and transfer to any other app of information received from Google APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including the Limited Use requirements.</p>
 <h2>Removing it</h2>
 <ul>
-<li>Settings, Your data, Erase the brain moves every note to your Drive bin.</li>
+<li>Settings, Your data, Erase the brain moves every note to your Drive bin. History, Delete all does the same for conversations.</li>
 <li>Your <a href="https://myaccount.google.com/connections">Google account page</a> lets you take back Kiki's access at any time.</li>
 <li>To leave a company space, ask the person who runs it. To have a company's data deleted, write to the contact above.</li>
 </ul>

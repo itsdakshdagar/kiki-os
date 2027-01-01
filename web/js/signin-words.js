@@ -1,0 +1,2 @@
+// Why a sign-in did not finish, in words. Shown in the app, and in the browser when the app cannot be reached.
+export const ERRORS = { expired: 'That sign-in took too long. Try again.', cancelled: 'Sign-in was cancelled.', google: 'Google did not accept the sign-in. Try again.', 'not-allowed': 'This Google account is not on the allowed list. Ask whoever runs this site to add it.', drive: 'Your brain is stored in your Google Drive, so the Drive box must be ticked. Try again and tick it.' };

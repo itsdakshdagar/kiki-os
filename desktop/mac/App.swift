@@ -436,6 +436,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
     private var locked = false
     private var hotKey: EventHotKeyRef?
     private var ear: NSSpeechRecognizer?
+    private var orders: NSSpeechRecognizer?
     private var awake: NSObjectProtocol?
     private var door: NWListener?
     private var answer: ((Bool) -> Void)?
@@ -633,6 +634,7 @@ final class Shell: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
                 if on { try SMAppService.mainApp.register() } else if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
                 done(i, nil)
             case "wake": try wake(a["word"] as? String); done(i, nil)
+            case "play": try play(a["phrases"] as? [String]); done(i, nil)
             case "signin": try signIn((a["challenge"] as? String) ?? "", (a["gmail"] as? Bool) == true); done(i, nil)
             default: throw Fail("Unknown action.")
             }
@@ -744,7 +746,20 @@ final class Shell: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
         e.startListening()
         ear = e
     }
-    func speechRecognizer(_ s: NSSpeechRecognizer, didRecognizeCommand c: String) { event("wake", nil) }
+    /// Play mode: the same recogniser, with the short orders instead of the name.
+    private func play(_ phrases: [String]?) throws {
+        orders?.stopListening()
+        orders = nil
+        guard let list = phrases, !list.isEmpty else { return }
+        guard let e = NSSpeechRecognizer() else { throw Fail("This Mac has no speech recogniser.") }
+        e.delegate = self
+        e.commands = list
+        e.listensInForegroundOnly = false
+        e.blocksOtherRecognizers = false
+        e.startListening()
+        orders = e
+    }
+    func speechRecognizer(_ s: NSSpeechRecognizer, didRecognizeCommand c: String) { if s === orders { event("heard", c) } else { event("wake", nil) } }
 
     /// Opens the person's own browser and waits on this computer for a one-time code.
     private func signIn(_ challenge: String, _ gmail: Bool) throws {
@@ -758,18 +773,21 @@ final class Shell: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigati
             c.receive(minimumIncompleteLength: 1, maximumLength: 16384) { data, _, _, _ in
                 let line = String(data: data ?? Data(), encoding: .utf8)?.components(separatedBy: "\r\n").first ?? ""
                 var grant: String?
+                var why: String?
                 if let r = line.range(of: "^GET /done\\?grant=[A-Za-z0-9_-]{20,8192} ", options: .regularExpression) { grant = String(line[r].dropFirst("GET /done?grant=".count).dropLast()) }
-                let body = grant == nil ? "Not found" : "Signed in. You can close this tab and go back to KIKI OS."
-                let head = "HTTP/1.1 \(grant == nil ? "404 Not Found" : "200 OK")\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+                else if let r = line.range(of: "^GET /done\\?error=[a-z-]{3,20} ", options: .regularExpression) { why = String(line[r].dropFirst("GET /done?error=".count).dropLast()) }
+                let found = grant != nil || why != nil
+                let body = grant != nil ? "You are signed in. KIKI OS is open, so you can close this tab." : why != nil ? "Sign-in did not finish. KIKI OS tells you why, so you can close this tab." : "Not found"
+                let head = "HTTP/1.1 \(found ? "200 OK" : "404 Not Found")\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
                 c.send(content: Data((head + body).utf8), completion: .contentProcessed { _ in c.cancel() })
-                if let g = grant { d.cancel(); DispatchQueue.main.async { self?.event("grant", g) } }
+                if let g = grant ?? why { let name = grant != nil ? "grant" : "grant-failed"; d.cancel(); DispatchQueue.main.async { self?.event(name, g) } }
             }
         }
         d.stateUpdateHandler = { s in
-            if case .ready = s, let port = d.port { openURL(URL(string: "\(site)/api/auth/login?challenge=\(challenge)&port=\(port.rawValue)\(gmail ? "&gmail=1" : "")")) }
+            if case .ready = s, let port = d.port { openURL(URL(string: "\(site)/api/auth/login?challenge=\(challenge)&app=2&port=\(port.rawValue)\(gmail ? "&gmail=1" : "")")) }
         }
         d.start(queue: .main)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 300) { d.cancel() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 600) { d.cancel() }
     }
 }
 

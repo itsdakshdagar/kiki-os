@@ -2,15 +2,17 @@ import { platform, native, on } from './native.js';
 import { api } from './api.js';
 import { SOUND } from './brand.js';
 import { MACHINE, shape } from './sound.js';
+import { tidy } from './tidy.js';
 const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
 let active = null;
 export const listening = () => Boolean(active);
 export const stopListening = () => active?.stop();
-/** Listens for one sentence. Resolves with the words, or an empty string. `whisper` says this site can recognise speech itself. */
-export async function listen({ onPartial, onLevel, geminiKey, lang, whisper, names }) {
+/** Listens for one sentence. Resolves with the words, cleaned of slips unless `exact` is asked for, or an empty string. `whisper` says this site can recognise speech itself. */
+export const listen = async (o) => { const t = await hear(o); return o.exact ? t : tidy(t, { lang: o.lang || navigator.language }); };
+async function hear({ onPartial, onLevel, geminiKey, lang, whisper, names }) {
   stopSpeaking();
   if (platform === 'android') return new Promise((ok, no) => {
-    active = { stop: () => native.call('stopListening') }; const done = (f, v) => { if (!active) return; active = null; f(v); }; current = { partial: onPartial, level: onLevel, final: (t) => done(ok, t), error: (e) => done(no, new Error(e)) }; native.call('listen', { lang: lang || '' }).catch((e) => done(no, e));
+    active = { stop: () => native.call('stopListening') }; const done = (f, v) => { if (!active) return; active = null; f(v); }; current = { partial: onPartial, level: onLevel, final: (t) => done(ok, t), error: (e) => done(no, new Error(e)) }; native.call('listen', { lang: lang || '', names: (names || '').split(', ').filter(Boolean) }).catch((e) => done(no, e));
   });
   if (whisper || (platform !== 'web' && geminiKey)) return record({ onLevel, geminiKey, lang, names });
   if (platform === 'web' && Rec) return new Promise((ok, no) => {

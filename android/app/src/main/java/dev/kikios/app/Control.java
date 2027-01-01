@@ -159,6 +159,8 @@ public class Control extends AccessibilityService {
             case "click": return click(a.optInt("id", 0), cut(a.optString("what"), 120));
             case "type": return type(a.optString("text"));
             case "scroll": return scroll("up".equals(a.optString("direction")));
+            case "swipe": return flick(a.optString("direction"));
+            case "tap": return tap(a.optBoolean("double"));
             case "button": return button(a.optString("button"));
             default: throw new IllegalArgumentException("Unknown action.");
         }
@@ -301,6 +303,51 @@ public class Control extends AccessibilityService {
         }
         Thread.sleep(350);
         return done ? "Scrolled." : "Nothing more to scroll.";
+    }
+
+    /** One quick flick across the screen, as a thumb would do it. It does not wait afterwards, so the next order can follow at once. */
+    private String flick(String to) throws InterruptedException {
+        boolean side = to.equals("left") || to.equals("right");
+        if (!side && !to.equals("up") && !to.equals("down")) throw new IllegalArgumentException("Unknown direction.");
+        AccessibilityNodeInfo r = root();
+        clear(judge("swipe", r, "", false, to, ""), "Swipe " + to, r);
+        Rect b = new Rect();
+        r.getBoundsInScreen(b);
+        boolean first = to.equals("up") || to.equals("left");
+        float from = first ? 0.74f : 0.28f;
+        float until = first ? 0.28f : 0.74f;
+        float x = b.exactCenterX();
+        float y = b.exactCenterY();
+        toCursor("{\"say\":\"Swiping " + to + "\"}");
+        if (!(side ? swipe(b.left + b.width() * from, y, b.left + b.width() * until, y, 140) : swipe(x, b.top + b.height() * from, x, b.top + b.height() * until, 140))) throw new IllegalStateException("The phone did not accept that swipe.");
+        return "Swiped.";
+    }
+
+    /** Taps the middle of the screen: once to pause a video, twice to like it. Whatever button sits there is checked first. */
+    private String tap(boolean twice) throws InterruptedException {
+        AccessibilityNodeInfo r = root();
+        Rect b = new Rect();
+        r.getBoundsInScreen(b);
+        int x = Math.round(b.exactCenterX());
+        int y = Math.round(b.exactCenterY());
+        AccessibilityNodeInfo at = under(r, x, y, null, 0);
+        String name = at == null || at.isPassword() ? "" : label(at);
+        clear(judge("tap", r, name, false, "", ""), "Tap the middle of the screen" + (name.isEmpty() ? "" : ", on \"" + name + "\""), r);
+        boolean done = swipe(x, y, x, y, 40);
+        if (done && twice) { Thread.sleep(70); done = swipe(x, y, x, y, 40); }
+        if (!done) throw new IllegalStateException("The phone did not accept that tap.");
+        return "Tapped.";
+    }
+
+    /** The innermost thing at this point that reacts to a tap. */
+    private static AccessibilityNodeInfo under(AccessibilityNodeInfo n, int x, int y, AccessibilityNodeInfo best, int depth) {
+        if (n == null || depth > 40 || !n.isVisibleToUser()) return best;
+        Rect b = new Rect();
+        n.getBoundsInScreen(b);
+        if (!b.contains(x, y)) return best;
+        if (n.isClickable()) best = n;
+        for (int i = 0; i < n.getChildCount(); i++) best = under(n.getChild(i), x, y, best, depth + 1);
+        return best;
     }
 
     private static AccessibilityNodeInfo widest(AccessibilityNodeInfo n, AccessibilityNodeInfo best, int depth) {

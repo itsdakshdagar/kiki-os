@@ -17,6 +17,9 @@ export const native = platform === 'web' ? null : {
 /** Looking at and touching the screen: the computer app does it directly, the phone answers a moment later. */
 const waiting = new Map(); let turn = 0; on('act-result', (text) => { const r = JSON.parse(text); const w = waiting.get(r.i); waiting.delete(r.i); if (w) r.ok ? w[0](r.result) : w[1](Object.assign(new Error(r.error), { stopAll: Boolean(r.stopped) })); });
 export const screenAct = D ? (op, args) => native.call(op, args) : A ? (op, args) => new Promise((ok, no) => { const i = ++turn; waiting.set(i, [ok, no]); androidCall('act', { i, op, args: args || {} }).catch((e) => { waiting.delete(i); no(e); }); }) : null;
+/** Play mode: the device listens for short orders by itself and says which one it heard. Answers false when the person said no. */
+export const kind = D ? (D.os === 'mac' ? 'mac' : 'windows') : A ? 'android' : 'web';
+export const canPlay = Boolean(A || D?.play); export const playOn = (o) => (A ? androidCall('play', o || {}).then(() => true) : D.play(o));
 export const phone = A ? { ready: () => androidCall('control', {}), settings: () => androidCall('controlSettings', {}) } : null;
 export const setCursor = (o) => (D ? D.cursor(o) : A ? androidCall('cursor', o).catch(() => {}) : null);
 export const tellOverlay = (o) => { if (D) D.status(o); else if (A) androidCall('status', o).catch(() => {}); };
@@ -31,9 +34,10 @@ export const load = () => (D?.load && D.os === 'win' ? D.load() : Promise.resolv
 export const hasWake = Boolean(D?.canWake || A);
 const b64url = (b) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 /** Sign-in happens in the person's normal browser, so this app never sees their Google password. */
-export async function browserSignIn(gmail) {
+export async function browserSignIn(gmail, home) {
   const verifier = b64url(crypto.getRandomValues(new Uint8Array(48))); localStorage.setItem('signin', JSON.stringify({ verifier, at: Date.now() }));
-  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))); if (A) await androidCall('signIn', { challenge, gmail }); else await D.signIn({ challenge, gmail });
+  const challenge = b64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))); if (home) location.href = `/api/auth/login?home=1&challenge=${challenge}${gmail ? '&gmail=1' : ''}`; else if (A) await androidCall('signIn', { challenge, gmail }); else await D.signIn({ challenge, gmail });
 }
+export const signingIn = () => Boolean(localStorage.getItem('signin'));
 export function takeVerifier() { try { const s = JSON.parse(localStorage.getItem('signin')); localStorage.removeItem('signin'); return Date.now() - s.at < 600_000 ? s.verifier : null; } catch { return null; } }
 export const androidReady = () => { if (A) androidCall('ready').catch(() => {}); };

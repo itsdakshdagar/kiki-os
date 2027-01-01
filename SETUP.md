@@ -50,7 +50,7 @@ Mail is optional and asked for separately. Google shows a warning page before ma
 | `GOOGLE_CLIENT_ID` | From part 2 |
 | `GOOGLE_CLIENT_SECRET` | From part 2 |
 | `ALLOWED_DOMAINS` | Your company domain, such as `example.com`. People on this list can start a company |
-| `ALLOWED_EMAILS` | Any other people, separated by commas |
+| `ALLOWED_EMAILS` | Any other addresses, separated by commas. Add your own personal Gmail here if you will use it: an address that is on neither list cannot sign in |
 | `GITHUB_REPO` | `YOUR-NAME/kiki-os` |
 | `CONTACT_EMAIL` | A public address for privacy questions. It is shown on the website |
 | `OPEN_SIGNUP` | Leave it out for now. `true` lets anyone with a Google account in |
@@ -69,7 +69,7 @@ Never change `SESSION_SECRET` later unless you must. Changing it signs everyone 
 
 ## Part 4. Set up your company
 
-1. **Before you share the address with anyone**, open it and sign in with your work Google account. The first person on your list from a company domain is asked **Are you the management?** Whoever says yes runs the company in Kiki, so make sure that is you.
+1. Do part 5 first, and install the app on your computer (part 6). Sign-in happens in the installed app, not in a normal browser tab. Google opens, and then you are taken back to the app. On Google's page, tick the Google Drive box: your brain and conversations are kept there, so they are the same on every device where you use that account. **Before you share the address with anyone**, open the app and sign in with your work Google account. The first person on your list from a company domain is asked **Are you the management?** Whoever says yes runs the company in Kiki, so make sure that is you.
 2. Choose your departments.
 3. Open **Company, People** and add each person's email, department and level. The first time they sign in they press **Join**.
 4. Open **Company, Brain** and add your notes. Each note belongs to one department or to the whole company.
@@ -122,6 +122,12 @@ Open **Settings, Wake** in the app and switch on the wake word.
 | iPhone | Apple allows no app to do this. Settings, Wake shows how to use Vocal Shortcuts instead | The Action Button or Back Tap |
 
 If the device is locked, Kiki asks you to unlock it first. You can change that under **Answer while locked**.
+
+## Play around and Work
+
+**Play around** is for short orders you repeat, such as "next" while you watch reels. Press **Play around**, then **Start**, open your app and talk. Say "keep going" to repeat by itself, "stop" to pause, and "stop playing" to finish. **Orders** lists everything it knows. Type a phrase of your own once and it learns it. On Android, switch on phone control first. Each kind of device has its own Play chat. An iPhone does not let one app control another, so Play is not offered there.
+
+**Work** is for everything else. When a new request belongs to an earlier conversation, Kiki opens that one and carries on there. **Start a new chat instead** undoes it. To switch this off, open Settings and turn off **Keep each job in one chat**.
 
 ## Let it read what is open, or show it a job
 

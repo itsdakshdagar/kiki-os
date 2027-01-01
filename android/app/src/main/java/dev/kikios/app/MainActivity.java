@@ -183,7 +183,9 @@ public class MainActivity extends Activity {
         Uri data = intent.getData();
         if (data != null && "kikios".equals(data.getScheme())) {
             String grant = data.getQueryParameter("grant");
+            String why = data.getQueryParameter("error");
             if (grant != null && grant.matches("[\\w-]{20,8192}")) emit("grant", grant);
+            else if (why != null && why.matches("[a-z-]{3,20}")) emit("grant-failed", why);
         } else if (Intent.ACTION_ASSIST.equals(intent.getAction())) {
             emit("wake", getSystemService(android.app.KeyguardManager.class).isDeviceLocked() ? "locked" : "here");
         }
@@ -200,6 +202,13 @@ public class MainActivity extends Activity {
     private void openLink(Uri u) {
         if (u == null || !"https".equals(u.getScheme())) return;
         try { startActivity(new Intent(Intent.ACTION_VIEW, u).addCategory(Intent.CATEGORY_BROWSABLE)); } catch (RuntimeException e) { /* no browser installed */ }
+    }
+
+    /** Google's page opens in the browser's own sheet on top of this app, and the sheet closes when sign-in ends. Browsers without one open it as usual. */
+    private void openSignIn(Uri u) {
+        Bundle sheet = new Bundle();
+        sheet.putBinder("android.support.customtabs.extra.SESSION", null);
+        try { startActivity(new Intent(Intent.ACTION_VIEW, u).putExtras(sheet).putExtra("androidx.browser.customtabs.extra.COLOR_SCHEME", 2)); } catch (RuntimeException e) { openLink(u); }
     }
 
     private static String newKey() {
@@ -269,7 +278,7 @@ public class MainActivity extends Activity {
             case "signIn": {
                 String c = a.getString("challenge");
                 if (!c.matches("[\\w-]{43}")) throw new IllegalArgumentException("Bad sign-in request.");
-                openLink(Uri.parse(SITE + "/api/auth/login?challenge=" + c + (a.optBoolean("gmail") ? "&gmail=1" : "")));
+                openSignIn(Uri.parse(SITE + "/api/auth/login?app=2&challenge=" + c + (a.optBoolean("gmail") ? "&gmail=1" : "")));
                 return "ok";
             }
             case "openUrl": {
@@ -295,6 +304,16 @@ public class MainActivity extends Activity {
                     if (Build.VERSION.SDK_INT >= 33) allowed(Manifest.permission.POST_NOTIFICATIONS);
                 }
                 Wake.set(getApplicationContext(), word);
+                return "ok";
+            }
+            case "play": {
+                if (a.isNull("phrases")) { Wake.play(getApplicationContext(), null, null); return "ok"; }
+                Control c = Control.me;
+                if (c == null) throw new IllegalStateException("Switch on phone control in Settings first.");
+                if (!allowed(Manifest.permission.RECORD_AUDIO)) throw new IllegalStateException("Allow the microphone, then try again.");
+                if (Build.VERSION.SDK_INT >= 33) allowed(Manifest.permission.POST_NOTIFICATIONS);
+                Wake.play(getApplicationContext(), words(a.getJSONArray("phrases")), words(a.getJSONArray("quick")));
+                c.begin();
                 return "ok";
             }
             case "assistant":
@@ -344,7 +363,8 @@ public class MainActivity extends Activity {
                 String lang = a.optString("lang");
                 if (!allowed(Manifest.permission.RECORD_AUDIO)) throw new IllegalStateException("Allow the microphone, then try again.");
                 Wake.rest(30000);
-                runOnUiThread(() -> listen(lang));
+                ArrayList<String> names = a.has("names") ? words(a.getJSONArray("names")) : new ArrayList<>();
+                runOnUiThread(() -> listen(lang, names));
                 return "ok";
             }
             case "stopListening": runOnUiThread(() -> { if (ears != null) ears.stopListening(); }); return "ok";
@@ -434,7 +454,17 @@ public class MainActivity extends Activity {
         if (code == ASK && latch != null) latch.countDown();
     }
 
-    private void listen(String lang) {
+    /** Short plain phrases only. Anything else is left out. */
+    private static ArrayList<String> words(JSONArray from) {
+        ArrayList<String> out = new ArrayList<>();
+        for (int i = 0; i < from.length() && out.size() < 200; i++) {
+            String s = from.optString(i);
+            if (s.matches("[\\p{L}\\p{M}\\p{N}' ]{2,40}")) out.add(s);
+        }
+        return out;
+    }
+
+    private void listen(String lang, ArrayList<String> names) {
         if (!SpeechRecognizer.isRecognitionAvailable(this)) { emit("speech-error", "This phone has no speech recognition. Install or update the Google app."); return; }
         if (ears != null) ears.destroy();
         ears = SpeechRecognizer.createSpeechRecognizer(this);
@@ -459,6 +489,7 @@ public class MainActivity extends Activity {
         });
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
         if (lang.matches("[A-Za-z]{2,3}(-[A-Za-z]{2,4})?")) i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, lang);
+        if (Build.VERSION.SDK_INT >= 33 && !names.isEmpty()) i.putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, names); // names it should expect, so it does not write a word that only sounds alike
         ears.startListening(i);
     }
 

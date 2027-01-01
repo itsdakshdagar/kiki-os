@@ -18,6 +18,9 @@ final class Risk {
     /** Screens that change how the phone works: every press there is approved one at a time. */
     static final Pattern SYSTEM = Pattern.compile("com\\.android\\.settings|\\.settings\\b|packageinstaller|permissioncontroller|com\\.android\\.vending|device ?admin", Pattern.CASE_INSENSITIVE);
 
+    /** Apps where a sideways swipe acts on a message. */
+    static final Pattern MAIL = Pattern.compile("mail|outlook|inbox|messages|messaging|whatsapp|telegram", Pattern.CASE_INSENSITIVE);
+
     static final int ALLOW = 0;
     static final int ASK = 1;
     static final int BLOCK = 2;
@@ -44,6 +47,9 @@ final class Risk {
         if (op.equals("look")) return OK;
         if (MONEY.matcher(where).find() || PHONE_MONEY.matcher(where).find()) return block("Banking and payment apps stay off limits. Please do this part yourself.");
         if (op.equals("scroll")) return OK;
+        // Play mode, where the person gives each order aloud. A sideways swipe in a mail app can file or delete a message.
+        if (op.equals("swipe")) return (what.equals("left") || what.equals("right")) && MAIL.matcher(where).find() ? ask("A sideways swipe here can move or delete a message.") : OK;
+        if (op.equals("tap")) return DANGER.matcher(name).find() ? ask("This presses \"" + (name.length() > 80 ? name.substring(0, 80) : name) + "\".") : SYSTEM.matcher(where).find() ? ask("This can change how your phone works.") : OK;
         if (op.equals("type")) {
             if (password) return block("That is a password field. Please type it yourself.");
             if (SYSTEM.matcher(where).find()) return ask("This types into a settings screen.");

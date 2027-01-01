@@ -6,6 +6,6 @@
   if (W) W.addEventListener('message', (e) => take(e.data)); else Object.defineProperty(window, '__kiki', { value: take });
   window.kikiDesktop = Object.freeze({
     os: '__OS__', canWake: true, act: (op, args) => ask('act', { op, args }), openUrl: (u) => ask('open', u), signIn: (o) => ask('signin', o), windowMode: (m) => ask('window', m), status: (o) => ask('status', o), cursor: (o) => ask('cursor', o),
-    setWake: (w) => ask('wake', w), setKey: (k) => ask('key', k), setKeep: (v) => ask('keep', v), setStartup: (v) => ask('startup', v), peek: (o) => ask('peek', o), teach: (v) => ask('teach', v), load: () => ask('load'), call: () => ask('call'), on: (fn) => { subs.push(fn); },
+    setWake: (w) => ask('wake', w), setKey: (k) => ask('key', k), setKeep: (v) => ask('keep', v), setStartup: (v) => ask('startup', v), peek: (o) => ask('peek', o), teach: (v) => ask('teach', v), load: () => ask('load'), play: (o) => ask('play', o), call: () => ask('call'), on: (fn) => { subs.push(fn); },
   });
 })();
